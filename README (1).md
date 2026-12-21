@@ -20,11 +20,11 @@ Plain HTML, CSS, and vanilla JavaScript. No frameworks, no build tooling, no npm
 
 ## Usage
 
-Just open `index.html` in a browser — locally or hosted anywhere static files are served (GitHub Pages, Netlify, a simple local file open all work).
+Just open `index.html` in a browser — locally or hosted anywhere static files are served (GitHub Pages, Netlify, or a simple local file server).
 
 ```bash
-git clone https://github.com/<valnasimiyu>/<Focus-tracker>.git
-cd <Focus-tracker>
+git clone https://github.com/valnasimiyu/Focus-tracker.git
+cd Focus-tracker
 open index.html   # or just double-click it
 ```
 

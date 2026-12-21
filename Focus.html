@@ -1,6 +1,13 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Focus Log</title>
+  <link rel="icon" href="data:,">
+</head>
+<body>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
-
   :root{
     --bg: #1a2129;
     --panel: #212b35;
@@ -110,8 +117,17 @@
     padding: 14px 16px;
     cursor: pointer;
     transition: border-color .15s ease;
+    width: 100%;
+    color: var(--text);
+    text-align: left;
+    font-family: inherit;
   }
   .ft-habit:hover{ border-color: var(--amber-dim); }
+  .ft-habit:focus-visible,
+  .ft-btn:focus-visible{
+    outline: 2px solid var(--amber);
+    outline-offset: 3px;
+  }
   .ft-habit.done{ border-color: var(--amber); background: var(--panel-2); }
   .ft-check{
     width: 20px;
@@ -204,7 +220,10 @@
 
   function todayKey(d){
     d = d || new Date();
-    return d.toISOString().slice(0,10);
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
   }
 
   function dayLabel(dateStr){
@@ -228,18 +247,19 @@
   let timerMode = 'focus'; // focus | break
   let timerRunning = false;
   let timerInterval = null;
+  let timerEndAt = null;
 
   async function loadData(){
     try{
-      const h = await window.storage.get('habits-list', false);
-      if(h && h.value) habits = JSON.parse(h.value);
+      const h = localStorage.getItem('habits-list');
+      if(h) habits = JSON.parse(h);
     }catch(e){ /* not set yet, use defaults */ }
 
     const dates = last14Dates();
     for(const d of dates){
       try{
-        const r = await window.storage.get('entry:' + d, false);
-        if(r && r.value) entries[d] = JSON.parse(r.value);
+        const r = localStorage.getItem('entry:' + d);
+        if(r) entries[d] = JSON.parse(r);
       }catch(e){ /* no entry that day */ }
     }
   }
@@ -247,7 +267,7 @@
   async function saveEntry(dateStr, arr){
     entries[dateStr] = arr;
     try{
-      await window.storage.set('entry:' + dateStr, JSON.stringify(arr), false);
+      localStorage.setItem('entry:' + dateStr, JSON.stringify(arr));
     }catch(e){
       console.error('save failed', e);
     }
@@ -293,10 +313,10 @@
     let habitsHtml = '<div class="ft-habits">';
     habits.forEach((h, i) => {
       const done = !!todayEntry[i];
-      habitsHtml += `<div class="ft-habit ${done ? 'done' : ''}" data-idx="${i}">
+      habitsHtml += `<button type="button" class="ft-habit ${done ? 'done' : ''}" data-idx="${i}" aria-pressed="${done}">
         <div class="ft-check">${done ? '✓' : ''}</div>
         <div class="ft-habit-text">${h}</div>
-      </div>`;
+      </button>`;
     });
     habitsHtml += '</div>';
 
@@ -347,14 +367,16 @@
     if(timerRunning){
       clearInterval(timerInterval);
       timerRunning = false;
+      timerEndAt = null;
     } else {
       timerRunning = true;
+      timerEndAt = Date.now() + timerSeconds * 1000;
       timerInterval = setInterval(() => {
-        timerSeconds--;
-        if(timerSeconds <= 0){
+        timerSeconds = Math.max(0, Math.ceil((timerEndAt - Date.now()) / 1000));
+        if(timerSeconds === 0){
           clearInterval(timerInterval);
           timerRunning = false;
-          timerSeconds = 0;
+          timerEndAt = null;
           updateTimerDisplayOnly();
           setTimeout(() => {
             alert(timerMode === 'focus' ? "Session done. Nice work — check off today's session below." : "Break's over. Ready for another session?");
@@ -381,6 +403,7 @@
   function resetTimer(){
     clearInterval(timerInterval);
     timerRunning = false;
+    timerEndAt = null;
     timerSeconds = timerMode === 'focus' ? 25*60 : 5*60;
     render();
   }
@@ -388,6 +411,7 @@
   function switchMode(){
     clearInterval(timerInterval);
     timerRunning = false;
+    timerEndAt = null;
     timerMode = timerMode === 'focus' ? 'break' : 'focus';
     timerSeconds = timerMode === 'focus' ? 25*60 : 5*60;
     render();
@@ -396,3 +420,5 @@
   loadData().then(render).catch(() => render());
 })();
 </script>
+</body>
+</html>
